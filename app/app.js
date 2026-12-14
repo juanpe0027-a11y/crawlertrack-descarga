@@ -66,6 +66,10 @@ function render() {
     drawTabs(safe === api.uid() ? 'perfil' : 'rutas');
     return pilotPage(safe);
   }
+  if (page === 'coche' && (safe || id === 'nuevo')) {
+    drawTabs('perfil');
+    return carPage(safe);
+  }
   if (page === 'retos') {
     drawTabs('retos');
     return challengesPage();
@@ -514,11 +518,130 @@ function pilotPage(id) {
       btn,
       h('div', { class: 'stats' }, stat('Rutas', num(s?.routes ?? 0)), stat('Distancia', `${num(s?.km ?? 0, 1)} km`),
         stat('Subida', `${num(s?.gain_m ?? 0)} m`), stat('Inclinación', `${num(s?.max_incl ?? 0)}°`), stat('Vuelcos', num(s?.rollovers ?? 0)), stat('Seguidores', num(p.followers))),
-      p.cars.length > 0 && h('div', { class: 'box' }, h('h2', null, 'Garaje'), p.cars.map(c =>
-        h('div', { class: 'row' }, avatar(c.name, api.avatarUrl(c.photo_path)), h('div', { class: 'grow' }, h('b', null, c.name), h('small', null, c.scale || ''))))),
+      (me || p.cars.length > 0) && h('div', { class: 'box' }, h('h2', null, 'Garaje'), p.cars.map(c => carRow(c, me)),
+        me && h('a', { class: 'btn ghost', href: '#/coche/nuevo' }, 'Añadir un coche')),
     ];
   });
   load(list, async () => remember(await api.pilotRoutes(id)), l => (l.length ? l.map(routeCard) : h('p', { class: 'dim' }, 'Todavía no hay rutas.')));
+}
+
+// --- Garaje -----------------------------------------------------------------------------------
+
+const SPECS = [['motor', 'Motor'], ['esc', 'ESC (variador)'], ['servo', 'Servo'], ['wheels', 'Ruedas']];
+
+function carRow(c, me) {
+  const src = api.avatarUrl(c.photo_path);
+  const pic = h('button', { class: 'carpic', type: 'button', disabled: !src, 'aria-label': `Ver la foto de ${c.name}`,
+    onclick: () => bigPhoto({ src, caption: c.name }) }, src ? h('img', { src, alt: '', loading: 'lazy' }) : c.name.trim().charAt(0).toUpperCase());
+  const specs = [...SPECS.map(([k]) => c[k]), c.weight_g && `${num(c.weight_g)} g`].filter(Boolean).join(' · ');
+  return h('div', { class: 'row' }, pic,
+    h('div', { class: 'grow' }, h('b', { class: 'title' }, c.name), h('small', null, `${c.scale} · ${c.cells}S ${c.capacity} mAh`), specs && h('small', null, specs)),
+    me && h('a', { class: 'go', href: `#/coche/${c.id}`, 'aria-label': `Editar ${c.name}` }, 'Editar'));
+}
+
+/** Foto de 800 px como mucho, en JPG. Al volver a dibujarla se pierde el sitio donde se hizo. */
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75));
+    if (!blob) throw new Error();
+    return blob;
+  } catch {
+    throw new Error('No puedo abrir esa foto. Prueba con otra.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function pick(label, values, value) {
+  const s = h('select', null, values.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text)));
+  return [h('label', { class: 'field' }, h('span', null, label), s), s];
+}
+
+function carPage(id) {
+  const slot = h('div', { class: 'page' }), mine = turn;
+  view.replaceChildren(bar(id ? 'Editar coche' : 'Coche nuevo', true), slot);
+  load(slot, async () => {
+    if (!id) return { scale: '1:10', cells: 2, capacity: 2200 };
+    const c = await api.car(id);
+    if (!c) throw new Error('Este coche ya no está.');
+    return c;
+  }, c => {
+    let photo, shown = null; // photo: undefined = sin cambios, null = quitarla
+    const frame = h('div', { class: 'carphoto' });
+    const file = h('input', { type: 'file', accept: 'image/*', class: 'hidden', 'aria-label': 'Foto del coche' });
+    const choose = h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() });
+    const drop = h('button', { class: 'link', type: 'button', onclick: () => { photo = null; draw(); } }, 'Quitar la foto');
+    function draw() {
+      if (shown) URL.revokeObjectURL(shown);
+      shown = photo ? URL.createObjectURL(photo) : null;
+      const src = shown ?? (photo === null ? null : api.avatarUrl(c.photo_path));
+      frame.replaceChildren(src ? h('img', { src, alt: 'Foto del coche' }) : h('span', { class: 'dim' }, 'Sin foto'));
+      choose.textContent = src ? 'Cambiar la foto' : 'Poner una foto';
+      drop.hidden = !src;
+    }
+    file.addEventListener('change', async () => {
+      const f = file.files[0];
+      file.value = '';
+      if (!f) return;
+      try {
+        photo = await shrink(f);
+        draw();
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+    draw();
+    cleanup = () => { if (shown) URL.revokeObjectURL(shown); };
+
+    const scales = ['1:6', '1:8', '1:10', '1:12', '1:14', '1:16', '1:18', '1:24'];
+    if (!scales.includes(c.scale)) scales.push(c.scale);
+    const [fName, name] = field('Nombre', { maxlength: 60, autocomplete: 'off', autocapitalize: 'words', value: c.name ?? '' });
+    const [fScale, scale] = pick('Escala', scales.map(s => [s, s]), c.scale);
+    const [fCells, cells] = pick('Batería', [1, 2, 3, 4, 5, 6].map(n => [n, `${n}S`]), c.cells);
+    const [fCap, cap] = field('Capacidad (mAh)', { inputmode: 'numeric', autocomplete: 'off', value: c.capacity });
+    const specs = SPECS.map(([k, label]) => [k, ...field(label, { maxlength: 60, autocomplete: 'off', autocapitalize: 'sentences', value: c[k] ?? '' })]);
+    const [fWeight, weight] = field('Peso (gramos)', { inputmode: 'numeric', autocomplete: 'off', value: c.weight_g ?? '' });
+    const whole = (input, label, min, max) => {
+      const n = Number(input.value.trim());
+      if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${label}: un número entre ${num(min)} y ${num(max)}, sin puntos`);
+      return n;
+    };
+
+    return [
+      frame, file, choose, drop,
+      form([fName, h('div', { class: 'inline' }, fScale, fCells), fCap, h('h2', null, 'Ficha (opcional)'), specs.map(s => s[1]), fWeight], 'Guardar', async () => {
+        if (!name.value.trim()) throw new Error('Ponle un nombre al coche');
+        const row = {
+          name: name.value.trim(), scale: scale.value, cells: Number(cells.value), capacity: whole(cap, 'Capacidad', 100, 20000),
+          weight_g: weight.value.trim() ? whole(weight, 'Peso', 1, 50000) : null,
+        };
+        for (const [k, , input] of specs) row[k] = input.value.trim();
+        await api.saveCar(id ? c : null, row, photo);
+        toast('Coche guardado');
+        if (mine === turn) go('/perfil');
+      }),
+      id && h('button', { class: 'link', type: 'button', onclick: async e => {
+        if (!confirm(`¿Borrar ${c.name} de tu garaje?`)) return;
+        e.target.disabled = true;
+        try {
+          await api.deleteCar(c);
+          if (mine === turn) go('/perfil');
+        } catch (x) {
+          toast(x.message);
+          e.target.disabled = false;
+        }
+      } }, 'Borrar este coche'),
+    ];
+  });
 }
 
 // --- Arranque ---------------------------------------------------------------------------------

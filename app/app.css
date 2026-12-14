@@ -97,9 +97,20 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 form { display: flex; flex-direction: column; gap: 12px; }
 .inline { display: flex; gap: 8px; }
+.inline .field { flex: 1; min-width: 0; }
+select { appearance: none; -webkit-appearance: none; }
+.hidden, [hidden] { display: none !important; }
+.row + .btn { margin-top: 10px; }
+.box > h2 + .btn { margin-top: 10px; }
+.carpic { width: 92px; height: 70px; padding: 0; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel2);
+  display: grid; place-items: center; font: 700 26px/1 var(--cond); color: var(--dim); }
+.carpic img, .carphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row .go { padding: 14px 4px; }
+.carphoto { aspect-ratio: 4 / 3; max-height: 46vh; width: 100%; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel2);
+  display: grid; place-items: center; }
 .field span { display: block; color: var(--dim); font: 600 14px/1.2 var(--cond); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
-input:not([type=checkbox]) { width: 100%; min-height: 52px; padding: 0 14px; font-size: 17px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; }
-input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+input:not([type=checkbox]), select { width: 100%; min-height: 52px; padding: 0 14px; font-size: 17px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .check input { width: 22px; height: 22px; accent-color: var(--accent); }
 .err { color: #ff6b7b; }

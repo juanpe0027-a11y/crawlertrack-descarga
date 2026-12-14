@@ -49,7 +49,7 @@ function accept(j, keep) {
   }, keep);
 }
 
-async function raw(method, path, { json, token } = {}) {
+async function raw(method, path, { json, blob, token } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 40000);
   let res, body;
@@ -61,8 +61,9 @@ async function raw(method, path, { json, token } = {}) {
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${token ?? SUPABASE_KEY}`,
         ...(json !== undefined && { 'Content-Type': 'application/json' }),
+        ...(blob && { 'Content-Type': blob.type }),
       },
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: blob ?? (json === undefined ? undefined : JSON.stringify(json)),
     });
     body = await res.arrayBuffer();
   } catch (e) {
@@ -109,10 +110,10 @@ function refresh() {
   return refreshing;
 }
 
-async function send(method, path, json) {
+async function send(method, path, json, blob) {
   if (!session) throw new ApiError('No has iniciado sesión', 401);
   if (Date.now() / 1000 >= session.x - 60) await refresh();
-  return raw(method, path, { json, token: session.a });
+  return raw(method, path, { json, blob, token: session.a });
 }
 
 // --- Cuentas -----------------------------------------------------------------
@@ -231,13 +232,56 @@ export const setFollow = (id, on) => on
   ? send('POST', '/rest/v1/follows', { follower: uid(), followee: id })
   : send('DELETE', `/rest/v1/follows?follower=eq.${uid()}&followee=eq.${id}`);
 
+// --- Garaje --------------------------------------------------------------------
+
+const cars = owner => send('GET', `/rest/v1/cars?select=*&owner=eq.${owner}&order=is_main.desc,created_at`);
+export const car = async id => (await send('GET', `/rest/v1/cars?select=*&id=eq.${id}&owner=eq.${uid()}`))[0] ?? null;
+
+const removeFile = async path => {
+  if (!path) return;
+  try {
+    await send('DELETE', `/storage/v1/object/avatars/${path}`);
+  } catch { /* queda un archivo suelto, pero el coche está bien */ }
+};
+
+/**
+ * Crea (old = null) o cambia un coche.
+ * photo: Blob nuevo, null para quitar la foto, undefined para dejarla como está.
+ */
+export async function saveCar(old, fields, photo) {
+  const row = { ...fields };
+  if (photo) {
+    row.photo_path = `${uid()}/coche_${Date.now()}.jpg`;
+    await send('POST', `/storage/v1/object/avatars/${row.photo_path}`, undefined, photo);
+  } else if (photo === null) {
+    row.photo_path = null;
+  }
+  try {
+    if (old) {
+      await send('PATCH', `/rest/v1/cars?id=eq.${old.id}&owner=eq.${uid()}`, row);
+    } else {
+      const first = (await cars(uid())).length === 0;
+      await send('POST', '/rest/v1/cars', { ...row, owner: uid(), is_main: first, client_id: `web-${crypto.randomUUID()}` });
+    }
+  } catch (e) {
+    if (photo) removeFile(row.photo_path);
+    throw e;
+  }
+  if (photo !== undefined) await removeFile(old?.photo_path);
+}
+
+export async function deleteCar(c) {
+  await send('DELETE', `/rest/v1/cars?id=eq.${c.id}&owner=eq.${uid()}`);
+  await removeFile(c.photo_path);
+}
+
 export async function pilot(id) {
-  const [p, s, cars] = await Promise.all([
+  const [p, s, garage] = await Promise.all([
     send('GET', `/rest/v1/profile_stats?select=*&id=eq.${id}`),
     send('GET', `/rest/v1/leaderboard?select=*&id=eq.${id}`),
-    send('GET', `/rest/v1/cars?select=name,scale,photo_path&owner=eq.${id}&order=is_main.desc,created_at`),
+    cars(id),
   ]);
-  return p[0] ? { ...p[0], stats: s[0] ?? null, cars } : null;
+  return p[0] ? { ...p[0], stats: s[0] ?? null, cars: garage } : null;
 }
 export const searchPilots = q => send('POST', '/rest/v1/rpc/search_pilots', { q });
 export const challenges = () => send('POST', '/rest/v1/rpc/challenge_board', {});
