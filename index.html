@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Descargar CrawlerTrack</title>
-<meta name="description" content="Descarga la app CrawlerTrack para Android e instrucciones para instalarla.">
+<meta name="description" content="CrawlerTrack: app para Android y versión web para iPhone. Qué puedes hacer con cada una y cómo instalarla.">
 <link rel="icon" href="logo.png">
 <style>
   :root { --bg:#0d0f13; --panel:#161a21; --line:#262c36; --text:#f2f4f7; --dim:#9aa3b2; --nar:#ff5a1f; --ok:#3ddc84; }
@@ -19,8 +19,7 @@
          font-size:21px; padding:18px; border-radius:16px; letter-spacing:.5px; }
   .btn small { display:block; font-weight:500; font-size:14px; opacity:.9; }
   .web { background:#1f7aff; margin-top:12px; }
-  .alt { display:block; text-align:center; color:var(--dim); font-size:15px; margin:12px 0 0; }
-  .alt a { color:var(--dim); }
+  a.k { color:var(--nar); }
   h2 { font-size:20px; margin:34px 0 12px; }
   ol { list-style:none; padding:0; margin:0; counter-reset:p; }
   ol li { counter-increment:p; background:var(--panel); border:1px solid var(--line); border-radius:14px;
@@ -30,6 +29,16 @@
   b.k { color:var(--nar); }
   .note { background:#132519; border:1px solid #23533a; border-radius:14px; padding:14px; }
   .note b { color:var(--ok); }
+  .can, .cannot { list-style:none; margin:0 0 10px; padding:14px; border-radius:14px; border:1px solid var(--line); background:var(--panel); }
+  .can { border-color:#23533a; }
+  .cannot { border-color:#5a2a2f; }
+  .can b.t, .cannot b.t { display:block; margin-bottom:6px; }
+  .can b.t { color:var(--ok); }
+  .cannot b.t { color:#ff7a85; }
+  .can li, .cannot li { position:relative; padding:4px 0 4px 28px; }
+  .can li.h, .cannot li.h { padding-left:0; }
+  .can li:not(.h)::before { content:"✓"; position:absolute; left:4px; color:var(--ok); font-weight:800; }
+  .cannot li:not(.h)::before { content:"✕"; position:absolute; left:4px; color:#ff7a85; font-weight:800; }
   footer { color:var(--dim); font-size:14px; text-align:center; margin-top:32px; }
 </style>
 </head>
@@ -42,10 +51,29 @@
   </header>
 
   <a class="btn" href="CrawlerTrack.apk" download>DESCARGAR PARA ANDROID<small>Versión <span id="v">0.7.17</span> · 58 MB</small></a>
-  <a class="btn web" href="https://crawlertrack-app.github.io/">ABRIR EN IPHONE<small>Versión web: ver rutas, retos y seguir una ruta</small></a>
-  <p class="alt"><a href="https://crawlertrack-app.github.io/#/recuperar">¿Has olvidado la contraseña?</a></p>
+  <a class="btn web" href="https://crawlertrack-app.github.io/">ABRIR LA WEB (IPHONE)<small>Sin instalar nada. También en Android</small></a>
 
-  <h2>Cómo instalarla</h2>
+  <h2>¿Tienes iPhone? Usa la web</h2>
+  <p>La app es solo para Android. En iPhone se usa la <b>versión web</b>: se abre en Safari, no hay que instalar nada y entras con la misma cuenta.</p>
+  <ul class="can">
+    <li class="h"><b class="t">Lo que SÍ puedes hacer</b></li>
+    <li>Ver las rutas de los demás en el mapa, con sus datos y fotos.</li>
+    <li><b>Seguir una ruta</b> en el monte: ves dónde estás y te avisa con sonido si te sales.</li>
+    <li>Volver a seguir sin cobertura las 5 últimas que hayas abierto para seguir.</li>
+    <li>Dar respetos, comentar y seguir a otros pilotos.</li>
+    <li>Ver los retos y la clasificación, y poner tus coches en el garaje.</li>
+  </ul>
+  <ul class="cannot">
+    <li class="h"><b class="t">Lo que NO puedes hacer</b></li>
+    <li><b>Grabar rutas.</b> Si sigues una, no se guarda como hecha ni cuenta para los retos.</li>
+    <li>Conectar el módulo del coche (inclinación y vuelcos).</li>
+    <li>Recibir avisos con la pantalla apagada: déjala encendida mientras sigues una ruta.</li>
+    <li>Descargar las rutas en un archivo.</li>
+  </ul>
+  <p><b>Para tenerla a mano en el iPhone:</b> ábrela en Safari, pulsa <b class="k">Compartir</b> y luego <b class="k">Añadir a pantalla de inicio</b>.</p>
+  <p>Con <b>Android</b> o un <b>ordenador</b> también puedes entrar en la web, pero para grabar tus rutas necesitas la app.</p>
+
+  <h2>Cómo instalar la app en Android</h2>
   <ol>
     <li>Pulsa <b class="k">DESCARGAR</b>. Si el móvil pregunta si quieres descargar el archivo, pulsa <b class="k">Descargar</b>.</li>
     <li>Cuando termine, toca el aviso de la descarga (o abre <b class="k">Mis archivos → Descargas</b>) y abre <b>CrawlerTrack.apk</b>.</li>
@@ -58,8 +86,11 @@
   <h2>¿Por qué sale el aviso de Play Protect?</h2>
   <p class="note">Sale con <b>cualquier app que no viene de la Play Store</b>. No quiere decir que tenga virus: Google solo avisa de que no la conoce.</p>
 
-  <h2>Actualizar</h2>
-  <p>Cuando haya una versión nueva, vuelve a esta página, descárgala e instálala encima. No se pierde nada.</p>
+  <h2>Actualizar la app</h2>
+  <p>La app te avisa en <b>Inicio</b> cuando hay una versión nueva. Pulsa <b class="k">Actualizar</b>, descárgala aquí e instálala encima. No se pierde nada. La web se actualiza sola.</p>
+
+  <h2>¿No puedes entrar en tu cuenta?</h2>
+  <p>Si has olvidado la contraseña, <a class="k" href="https://crawlertrack-app.github.io/#/recuperar">pon una nueva aquí</a>. Te mandamos un código al correo. Vale para la app y para la web.</p>
 
   <footer>CrawlerTrack</footer>
 </main>
